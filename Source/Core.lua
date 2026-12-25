@@ -50,8 +50,15 @@ local defaults = {
             -- classes (not detectable via API), so exclude them by default.
             excludeSetTokens = true,
             safeguard = true,
+            -- Loot still tradeable to the group asks for confirmation on sale;
+            -- off = keep it, on = the addon confirms that prompt itself.
+            sellTradeable = false,
             useThreshold = false,
+            -- "gold": fixed auction value; "percent": auction value above
+            -- vendor price + auction house cut. Each mode keeps its own value.
+            thresholdMode = "gold",
             thresholdGold = 100,
+            thresholdPercent = 100,
             thresholdIgnoreUnlearned = false,
             verbose = false,
             maxItemLevel = addon.MAX_ITEM_LEVEL,
@@ -90,6 +97,7 @@ function Addon:OnEnable()
     self:RegisterEvent("MERCHANT_SHOW")
     self:RegisterEvent("MERCHANT_CLOSED")
     self:RegisterEvent("BAG_UPDATE_DELAYED")
+    self:RegisterEvent("MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL")
     addon.Options.Register()
 end
 
@@ -106,6 +114,10 @@ function Addon:MERCHANT_CLOSED()
     addon.merchantOpen = false
     addon.Selling:Abort()
     addon.MainFrame:Hide()
+end
+
+function Addon:MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL(_, itemLink)
+    addon.Selling:OnTradeTimerConfirm(itemLink)
 end
 
 function Addon:BAG_UPDATE_DELAYED()

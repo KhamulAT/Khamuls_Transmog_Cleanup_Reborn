@@ -108,6 +108,7 @@ function ItemScanner:Scan(loadCallback)
                         category = category,
                         expacID = expacID,
                         isSetToken = isSetToken,
+                        isTradeable = addon.Tooltip.IsLootTradeable(bag, slot),
                         mogStatus = mogStatus,
                         statusText = statusText,
                         auctionPrice = priceConfigured and addon.PriceSources:GetPrice(link) or nil,

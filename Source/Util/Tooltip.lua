@@ -109,3 +109,27 @@ function Tooltip.HasClassRestriction(bag, slot)
     end
     return false
 end
+
+local tradeTimerPattern
+
+-- True while a looted item can still be traded to the group members who were
+-- eligible to loot it. Selling such an item makes the client ask for
+-- confirmation (MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL) instead of selling it.
+function Tooltip.IsLootTradeable(bag, slot)
+    if not BIND_TRADE_TIME_REMAINING then return false end
+    if not tradeTimerPattern then
+        -- "You may trade this item with players ... for the next %s." -> escape
+        -- the magic characters, then let the duration match anything.
+        tradeTimerPattern = BIND_TRADE_TIME_REMAINING
+            :gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1")
+            :gsub("%%%%s", ".+")
+    end
+    local lines = GetTooltipLines(bag, slot, FULL_SCAN_LINES)
+    if not lines then return false end
+    for i = 1, #lines do
+        if lines[i] and lines[i]:find(tradeTimerPattern) then
+            return true
+        end
+    end
+    return false
+end

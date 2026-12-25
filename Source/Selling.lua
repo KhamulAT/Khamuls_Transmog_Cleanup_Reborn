@@ -8,6 +8,9 @@ local SELL_INTERVAL = 0.2
 
 local ticker, queue, queueIndex
 local totalCopper, soldCount, hasMore
+-- lastSold: the entry most recently handed to UseContainerItem.
+-- awaiting: an entry whose sale waits on the trade-timer prompt.
+local lastSold, awaiting
 
 function Selling:IsInProgress()
     return ticker ~= nil
@@ -29,10 +32,44 @@ local function Finish()
     end
     Report()
     queue = nil
+    lastSold, awaiting = nil, nil
     addon.MainFrame:QueueRefresh()
 end
 
+local function CountSold(entry)
+    totalCopper = totalCopper + entry.copper
+    soldCount = soldCount + 1
+    entry.counted = true
+    if addon.db.global.filters.verbose then
+        addon.Addon:Print(L["SOLD_ITEM"]:format(entry.itemLink, GetMoneyString(entry.copper, true)))
+    end
+end
+
+local function UncountSold(entry)
+    if not entry.counted then return end
+    totalCopper = totalCopper - entry.copper
+    soldCount = soldCount - 1
+    entry.counted = nil
+end
+
+-- Holds the queue until the trade-timer prompt is settled, then counts the
+-- item only if it actually left the bag. Returns true while still waiting.
+local function SettleAwaiting()
+    if CursorHasItem() then return true end
+    local info = C_Container.GetContainerItemInfo(awaiting.bag, awaiting.slot)
+    if info and info.itemID == awaiting.itemID then
+        -- Locked: the sale is still in flight. Unlocked: the prompt was cancelled.
+        if info.isLocked then return true end
+    else
+        CountSold(awaiting)
+    end
+    awaiting = nil
+    return false
+end
+
 local function SellNext()
+    if awaiting and SettleAwaiting() then return end
+
     queueIndex = queueIndex + 1
     local entry = queue and queue[queueIndex]
     if not entry then
@@ -44,13 +81,30 @@ local function SellNext()
     -- mismatch skip the entry — never re-resolve, never sell a wrong item.
     local info = C_Container.GetContainerItemInfo(entry.bag, entry.slot)
     if info and info.itemID == entry.itemID and not info.isLocked then
+        entry.copper = entry.sellPrice * (info.stackCount or entry.count)
+        lastSold = entry
         C_Container.UseContainerItem(entry.bag, entry.slot)
-        local copper = entry.sellPrice * (info.stackCount or entry.count)
-        totalCopper = totalCopper + copper
-        soldCount = soldCount + 1
-        if addon.db.global.filters.verbose then
-            addon.Addon:Print(L["SOLD_ITEM"]:format(entry.itemLink, GetMoneyString(copper, true)))
+        -- The trade-timer prompt may already have claimed this entry.
+        if awaiting ~= entry then
+            CountSold(entry)
         end
+    end
+end
+
+-- The client put a still-tradeable item on the cursor instead of selling it
+-- and asks for confirmation. Hold the queue until that is settled.
+function Selling:OnTradeTimerConfirm(itemLink)
+    if not self:IsInProgress() or not lastSold then return end
+    -- Only react to our own sale, not one the player started by hand.
+    local itemID = itemLink and addon.Compat.GetItemInfoInstant(itemLink)
+    if itemID ~= lastSold.itemID then return end
+
+    UncountSold(lastSold)
+    awaiting = lastSold
+    if addon.db.global.filters.sellTradeable then
+        -- Opted in: answer Blizzard's prompt on the player's behalf. The
+        -- dialog closes by itself once the cursor is empty.
+        SellCursorItem()
     end
 end
 
@@ -92,4 +146,5 @@ function Selling:Abort()
     ticker = nil
     Report()
     queue = nil
+    lastSold, awaiting = nil, nil
 end
