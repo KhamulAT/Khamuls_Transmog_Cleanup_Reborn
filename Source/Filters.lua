@@ -4,6 +4,8 @@ local Filters = {}
 addon.Filters = Filters
 
 local COPPER_PER_GOLD = 10000
+-- The auction house keeps 5% of the sale price (retail and Mists alike).
+local AUCTION_HOUSE_CUT = 0.05
 
 -- Pure list-filter predicate: decides whether an item appears in the list.
 -- Ignore flag and price threshold do NOT hide rows; they only block the sale.
@@ -69,10 +71,26 @@ function Filters.IsOverThreshold(item, f)
     if f.thresholdIgnoreUnlearned and item.mogStatus == addon.MogStatus.LEARNABLE then
         return false
     end
-    return f.useThreshold
-        and addon.PriceSources:IsConfigured()
-        and item.auctionPrice ~= nil
-        and item.auctionPrice * item.count > f.thresholdGold * COPPER_PER_GOLD
+    if not (f.useThreshold and addon.PriceSources:IsConfigured() and item.auctionPrice) then
+        return false
+    end
+
+    local auctionValue = item.auctionPrice * item.count
+    if f.thresholdMode == "percent" then
+        -- Keep the item when its auction value beats the vendor price plus the
+        -- auction house cut by more than the given percentage. The deposit is
+        -- refunded on a sale, so it is not a cost.
+        local vendorValue = item.sellPrice * item.count
+        local fees = auctionValue * AUCTION_HOUSE_CUT
+        return auctionValue > (vendorValue + fees) * (1 + f.thresholdPercent / 100)
+    end
+    return auctionValue > f.thresholdGold * COPPER_PER_GOLD
+end
+
+-- Loot still tradeable to the group is kept unless the player opted in to
+-- selling it (the sale then confirms Blizzard's trade-timer prompt).
+function Filters.IsHeldTradeable(item, f)
+    return item.isTradeable and not f.sellTradeable
 end
 
 -- Single chokepoint deciding what may actually be sold.
@@ -84,6 +102,7 @@ function Filters.GetSellableItems(items)
         if Filters.Matches(item, f)
             and not ignored[item.itemID]
             and not Filters.IsOverThreshold(item, f)
+            and not Filters.IsHeldTradeable(item, f)
             and item.sellPrice and item.sellPrice > 0 then
             sellable[#sellable + 1] = item
         end

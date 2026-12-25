@@ -28,7 +28,11 @@ L["Selling"] = true
 L["Enable safeguard sale"] = true
 L["Don't sell above auction profit"] = true
 L["Except unlearned transmog"] = true
+L["Threshold unit"] = true
+L["THRESHOLD_MODE_TOOLTIP"] = "Click to switch between a gold amount and a percentage.\n\nGold: items with an auction value above this amount are not sold.\n\nPercent: items with an auction value more than this percentage above their vendor price plus the 5% auction house cut are not sold."
 L["Verbose"] = true
+L["Sell tradeable loot"] = true
+L["SELL_TRADEABLE_TOOLTIP"] = "Loot that can still be traded to the group members who were eligible to loot it. Off: these items are kept. On: they are sold, and the warning that they can no longer be traded is confirmed for you."
 L["Exclude XPac"] = true
 L["Exclude items from XPac"] = true
 L["Other excludes"] = true
@@ -54,6 +58,7 @@ L["Consumable"] = true
 L["Junk"] = true
 L["Other"] = true
 L["Above threshold"] = true
+L["Still tradeable"] = true
 
 -- Buttons
 L["Hide"] = true

@@ -22,6 +22,11 @@ local function Filters()
     return addon.db.global.filters
 end
 
+-- The db field holding the threshold value for the active unit.
+local function ThresholdKey()
+    return Filters().thresholdMode == "percent" and "thresholdPercent" or "thresholdGold"
+end
+
 -- Confirm before disabling the safeguard: an unsafeguarded sale empties the
 -- whole list at once, and anything past the 12 buyback slots is unrecoverable.
 StaticPopupDialogs["KHAMULS_TRANSMOG_CLEANUP_DISABLE_SAFEGUARD"] = {
@@ -241,21 +246,37 @@ function FilterPanel:Create(parent)
         end)
 
     local box = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
-    box:SetSize(60, 18)
+    box:SetSize(50, 18)
     box:SetPoint("TOPLEFT", colAuction + 28, y - 1 * ROW_HEIGHT - 2)
     box:SetAutoFocus(false)
     box:SetNumeric(true)
     box:SetMaxLetters(7)
-    local goldSuffix = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    goldSuffix:SetPoint("LEFT", box, "RIGHT", 4, 0)
-    goldSuffix:SetText(GOLD_AMOUNT_SYMBOL or "g")
     local function CommitThreshold(self)
         local value = self:GetNumber() or 0
-        Filters().thresholdGold = value
+        Filters()[ThresholdKey()] = value
         self:SetText(tostring(value))
         self:ClearFocus()
         addon.MainFrame:Refresh()
     end
+
+    -- Unit toggle: switches the limit between a gold amount and a percentage.
+    local modeButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    modeButton:SetSize(24, 20)
+    modeButton:SetPoint("LEFT", box, "RIGHT", 4, 0)
+    modeButton:SetScript("OnClick", function()
+        -- Save a pending edit under the unit it was typed for.
+        if box:HasFocus() then CommitThreshold(box) end
+        Filters().thresholdMode = Filters().thresholdMode == "percent" and "gold" or "percent"
+        FilterPanel:UpdateThresholdMode()
+        addon.MainFrame:Refresh()
+    end)
+    modeButton:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(L["Threshold unit"])
+        GameTooltip:AddLine(L["THRESHOLD_MODE_TOOLTIP"], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    modeButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
     box:SetScript("OnEnterPressed", CommitThreshold)
     box:SetScript("OnEditFocusLost", function(self)
         if isLoading then return end
@@ -263,7 +284,7 @@ function FilterPanel:Create(parent)
     end)
     box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     self.thresholdBox = box
-    self.thresholdSuffix = goldSuffix
+    self.thresholdModeButton = modeButton
 
     -- Exempts unlearned transmog from the threshold (e.g. sell it for the
     -- appearance even when its auction value is above the limit).
@@ -291,6 +312,17 @@ function FilterPanel:Create(parent)
         function() return Filters().verbose end,
         function(value) Filters().verbose = value end)
 
+    local tradeableCheck = MakeCheck(L["Sell tradeable loot"], colOptions, y - 2 * ROW_HEIGHT,
+        function() return Filters().sellTradeable end,
+        function(value) Filters().sellTradeable = value end)
+    tradeableCheck:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(L["Sell tradeable loot"])
+        GameTooltip:AddLine(L["SELL_TRADEABLE_TOOLTIP"], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    tradeableCheck:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
     CreateSlider(parent)
 end
 
@@ -301,8 +333,15 @@ function FilterPanel:UpdateThresholdWidgets()
     self.auctionHeader:SetShown(priceConfigured)
     self.thresholdCheck:SetShown(priceConfigured)
     self.thresholdBox:SetShown(priceConfigured)
-    self.thresholdSuffix:SetShown(priceConfigured)
+    self.thresholdModeButton:SetShown(priceConfigured)
     self.thresholdUnlearnedCheck:SetShown(priceConfigured and Filters().useThreshold)
+end
+
+-- Shows the active unit on the toggle and that unit's value in the box.
+function FilterPanel:UpdateThresholdMode()
+    local percent = Filters().thresholdMode == "percent"
+    self.thresholdModeButton:SetText(percent and "%" or (GOLD_AMOUNT_SYMBOL or "g"))
+    self.thresholdBox:SetText(tostring(Filters()[ThresholdKey()] or 0))
 end
 
 -- Syncs every widget from the db; called on every show and after options changes.
@@ -323,7 +362,7 @@ function FilterPanel:Load()
     end
 
     self:UpdateThresholdWidgets()
-    self.thresholdBox:SetText(tostring(Filters().thresholdGold or 0))
+    self:UpdateThresholdMode()
 
     local maxItemLevel = math.min(Filters().maxItemLevel or addon.MAX_ITEM_LEVEL, addon.MAX_ITEM_LEVEL)
     slider:SetValue(maxItemLevel)

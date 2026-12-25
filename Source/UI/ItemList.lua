@@ -54,7 +54,7 @@ local function ApplyIgnoredStyle(row, ignored)
 end
 
 local function UpdateSaleIcon(row, ignored)
-    local willSell = not ignored and not row.overThreshold
+    local willSell = not ignored and not row.overThreshold and not row.heldTradeable
     row.sale:SetText(willSell and WILL_SELL_ICON or WONT_SELL_ICON)
 end
 
@@ -181,8 +181,12 @@ function ItemList:SetItems(items)
 
         local overThreshold = addon.Filters.IsOverThreshold(item, f)
         row.overThreshold = overThreshold
+        local heldTradeable = addon.Filters.IsHeldTradeable(item, f)
+        row.heldTradeable = heldTradeable
         if overThreshold then
             row.status:SetText(RED .. L["Above threshold"] .. "|r")
+        elseif heldTradeable then
+            row.status:SetText(RED .. L["Still tradeable"] .. "|r")
         else
             local color = statusColors[item.mogStatus] or GREY
             if item.category ~= "equipment" then color = GREY end
