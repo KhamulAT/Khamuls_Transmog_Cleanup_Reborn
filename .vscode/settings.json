@@ -60,7 +60,8 @@
         "StaticPopupDialogs",
         "YES",
         "NO",
-        "StaticPopup_Show"
+        "StaticPopup_Show",
+        "BIND_TRADE_TIME_REMAINING"
     ],
     "Lua.type.weakUnionCheck": true
 }
