@@ -42,6 +42,15 @@ local function GetCategory(classID)
     return "junkOther"
 end
 
+-- Bind states that keep an item off the auction house. A price source may still
+-- report a value for the item ID, but this copy can never be auctioned, so it
+-- gets no auction price (no threshold, no auction column, no auction sum).
+local UNAUCTIONABLE_BINDS = {
+    bop = true,
+    boa = true,
+    warbound = true,
+}
+
 -- Scans bags 0-4 and returns the list of vendorable items plus the number of
 -- entries whose data is not ready yet (uncached item info or pending CIMI).
 -- loadCallback is invoked (once per uncached item) when its data arrives.
@@ -94,6 +103,12 @@ function ItemScanner:Scan(loadCallback)
                         isSetToken = addon.Tooltip.HasClassRestriction(bag, slot)
                     end
 
+                    local bindKey = addon.Tooltip.GetBindInfo(bag, slot, bindType)
+                    local auctionPrice
+                    if priceConfigured and not UNAUCTIONABLE_BINDS[bindKey] then
+                        auctionPrice = addon.PriceSources:GetPrice(link)
+                    end
+
                     items[#items + 1] = {
                         bag = bag,
                         slot = slot,
@@ -103,7 +118,7 @@ function ItemScanner:Scan(loadCallback)
                         quality = quality,
                         ilvl = category == "equipment"
                             and (addon.Compat.GetDetailedItemLevelInfo(link) or 0) or nil,
-                        bindKey = addon.Tooltip.GetBindInfo(bag, slot, bindType),
+                        bindKey = bindKey,
                         sellPrice = sellPrice,
                         category = category,
                         expacID = expacID,
@@ -111,7 +126,7 @@ function ItemScanner:Scan(loadCallback)
                         isTradeable = addon.Tooltip.IsLootTradeable(bag, slot),
                         mogStatus = mogStatus,
                         statusText = statusText,
-                        auctionPrice = priceConfigured and addon.PriceSources:GetPrice(link) or nil,
+                        auctionPrice = auctionPrice,
                         name = name,
                         icon = icon,
                     }
