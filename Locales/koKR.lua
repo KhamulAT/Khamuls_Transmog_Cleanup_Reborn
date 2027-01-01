@@ -46,6 +46,8 @@ L["Status"] = "상태"
 L["Vendor"] = "상인"
 L["Auction"] = "경매"
 L["IGNORE_TOOLTIP"] = "이 아이템을 무시합니다. 절대 판매되지 않습니다."
+L["Sell now"] = "지금 판매"
+L["SELL_NOW_TOOLTIP"] = "필터, 무시 표시, 경매 기준 가격과 관계없이 이 아이템을 즉시 판매합니다."
 
 L["Learnable by you"] = "내가 습득 가능"
 L["Will be learned on sale"] = "판매 시 습득됩니다"

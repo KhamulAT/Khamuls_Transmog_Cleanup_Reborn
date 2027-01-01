@@ -46,6 +46,8 @@ L["Status"] = "Status"
 L["Vendor"] = "Vendedor"
 L["Auction"] = "Leilão"
 L["IGNORE_TOOLTIP"] = "Ignorar este item: ele nunca será vendido."
+L["Sell now"] = "Vender agora"
+L["SELL_NOW_TOOLTIP"] = "Vende este item imediatamente, independentemente dos filtros, da marca de ignorar e do limite de leilão."
 
 L["Learnable by you"] = "Aprendível por você"
 L["Will be learned on sale"] = "Será aprendido ao vender"

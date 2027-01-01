@@ -48,6 +48,8 @@ L["Status"] = true
 L["Vendor"] = true
 L["Auction"] = true
 L["IGNORE_TOOLTIP"] = "Ignore this item - it will never be sold."
+L["Sell now"] = true
+L["SELL_NOW_TOOLTIP"] = "Sell this item right away, regardless of filters, the ignore flag and the auction threshold."
 
 -- Statuses
 L["Learnable by you"] = true

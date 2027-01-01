@@ -46,6 +46,8 @@ L["Status"] = "状态"
 L["Vendor"] = "商人"
 L["Auction"] = "拍卖"
 L["IGNORE_TOOLTIP"] = "忽略此物品——它永远不会被出售。"
+L["Sell now"] = "立即出售"
+L["SELL_NOW_TOOLTIP"] = "立即出售此物品，无视筛选条件、忽略标记和拍卖阈值。"
 
 L["Learnable by you"] = "你可以学习"
 L["Will be learned on sale"] = "出售时学会"

@@ -46,6 +46,8 @@ L["Status"] = "Stato"
 L["Vendor"] = "Venditore"
 L["Auction"] = "Asta"
 L["IGNORE_TOOLTIP"] = "Ignora questo oggetto: non verrà mai venduto."
+L["Sell now"] = "Vendi ora"
+L["SELL_NOW_TOOLTIP"] = "Vende subito questo oggetto, ignorando filtri, contrassegno Ignora e soglia d'asta."
 
 L["Learnable by you"] = "Apprendibile da te"
 L["Will be learned on sale"] = "Verrà appreso alla vendita"

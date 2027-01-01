@@ -108,6 +108,24 @@ function Selling:OnTradeTimerConfirm(itemLink)
     end
 end
 
+-- Sells one item on the player's request from its row, past every filter, the
+-- ignore flag and the auction threshold. Never while a batch sale runs.
+function Selling:SellSingle(item)
+    if self:IsInProgress() or not addon.merchantOpen then return end
+
+    -- Same re-validation as the batch: on any mismatch, sell nothing.
+    local info = C_Container.GetContainerItemInfo(item.bag, item.slot)
+    if not (info and info.itemID == item.itemID and not info.isLocked) then return end
+
+    C_Container.UseContainerItem(item.bag, item.slot)
+    -- A still-tradeable item opens Blizzard's confirmation instead of selling,
+    -- so only report the sales that happen right away.
+    if addon.db.global.filters.verbose and not item.isTradeable then
+        local copper = item.sellPrice * (info.stackCount or item.count)
+        addon.Addon:Print(L["SOLD_ITEM"]:format(item.itemLink, GetMoneyString(copper, true)))
+    end
+end
+
 -- items: the current (unfiltered-for-sale) dataset shown in the list.
 function Selling:Start(items)
     if self:IsInProgress() then return end
