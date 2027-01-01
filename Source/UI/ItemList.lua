@@ -12,12 +12,14 @@ local SALE_X, SALE_W = 302, 22
 local STATUS_X, STATUS_W = 326, 140
 local VENDOR_X, VENDOR_W = 468, 70
 local AUCTION_X, AUCTION_W = 540, 70
+local SELL_X = 614
 
 local RED = "|cffff3333"
 local GREY = "|cff9d9d9d"
 
 local WILL_SELL_ICON = "|TInterface\\MoneyFrame\\UI-GoldIcon:14:14|t"
 local WONT_SELL_ICON = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:14:14|t"
+local SELL_NOW_TEXTURE = "Interface\\Icons\\INV_Misc_Coin_01"
 
 local statusColors = {
     LEARNED = "|cff1eff00",
@@ -30,6 +32,7 @@ local statusColors = {
 
 local scrollFrame, content, headerAuction
 local rows = {}
+local sellNowEnabled = false
 
 local function OnRowEnter(row)
     if not row.data then return end
@@ -65,6 +68,18 @@ local function OnIgnoreClick(check)
     addon.db.global.ignoredItems[row.data.itemID] = ignored or nil
     -- Re-render so the toggled item moves to/from the ignored block at the bottom.
     addon.MainFrame:ReRender()
+end
+
+local function OnSellNowClick(button)
+    local row = button:GetParent()
+    if row.data then
+        addon.Selling:SellSingle(row.data)
+    end
+end
+
+local function ApplySellNowEnabled(button)
+    button:SetEnabled(sellNowEnabled)
+    button:GetNormalTexture():SetDesaturated(not sellNowEnabled)
 end
 
 local function MakeCell(row, x, width, justify)
@@ -115,6 +130,21 @@ local function GetRow(index)
         row.itemHover:SetScript("OnEnter", function() OnRowEnter(row) end)
         row.itemHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
         row.itemHover:SetScript("OnClick", function() OnRowClick(row) end)
+
+        -- Manual sale of this one item, past every filter and the threshold.
+        row.sellNow = CreateFrame("Button", nil, row)
+        row.sellNow:SetSize(18, 18)
+        row.sellNow:SetPoint("LEFT", SELL_X + 2, 0)
+        row.sellNow:SetNormalTexture(SELL_NOW_TEXTURE)
+        row.sellNow:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+        row.sellNow:SetScript("OnClick", OnSellNowClick)
+        row.sellNow:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L["Sell now"])
+            GameTooltip:AddLine(L["SELL_NOW_TOOLTIP"], 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        row.sellNow:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
         rows[index] = row
     end
@@ -213,6 +243,7 @@ function ItemList:SetItems(items)
         row.check:SetChecked(ignored)
         ApplyIgnoredStyle(row, ignored)
         UpdateSaleIcon(row, ignored)
+        ApplySellNowEnabled(row.sellNow)
         row:Show()
     end
 
@@ -222,4 +253,12 @@ function ItemList:SetItems(items)
     end
 
     content:SetHeight(math.max(#items * ROW_HEIGHT, 1))
+end
+
+-- Row sell buttons work only at a merchant and never during a batch sale.
+function ItemList:SetSellNowEnabled(enabled)
+    sellNowEnabled = enabled and true or false
+    for _, row in ipairs(rows) do
+        ApplySellNowEnabled(row.sellNow)
+    end
 end

@@ -105,7 +105,9 @@ function MainFrame:UpdateSellButton()
     else
         sellButton:SetText(L["Sell the items!"])
     end
-    sellButton:SetEnabled(#sellable > 0 and addon.merchantOpen and not addon.Selling:IsInProgress())
+    local canSell = addon.merchantOpen and not addon.Selling:IsInProgress()
+    sellButton:SetEnabled(#sellable > 0 and canSell)
+    addon.ItemList:SetSellNowEnabled(canSell)
 
     -- Vendor total: everything that WILL be sold.
     local total = 0
